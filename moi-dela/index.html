@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мои дела</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f3ec;color:#203e37;font:17px/1.5 system-ui,sans-serif}
+main{width:min(590px,94%);margin:10vh auto;background:white;border-radius:26px;padding:clamp(18px,5vw,40px);box-shadow:0 12px 45px #29482e10}
+header,.entry,li,label{display:flex;align-items:center;gap:12px}
+header{justify-content:space-between}
+h1{font-size:clamp(30px,6vw,42px);letter-spacing:-.04em;margin:0}
+output{color:#48685f;font-size:15px}
+.track{margin:14px 0 28px;background:#e6efe9;border-radius:8px}
+#bar{height:7px;background:#299674;border-radius:8px;transition:width .2s}
+input,button{font:inherit;cursor:pointer}
+#task{min-width:0;flex:1;padding:13px;border:1px solid #cad7d1;border-radius:12px;cursor:text}
+button{border:none;background:none;border-radius:12px;color:#667e76;padding:10px;display:grid;place-items:center}
+.entry button{background:#176650;color:white;font-weight:600;padding:14px;font-size:16px}
+.entry button:hover{background:#104c3c}
+ul{list-style:none;padding:0;margin:18px 0 0}
+li{padding:12px 0}
+li+li{border-top:1px solid #e6ece9}
+label{flex:1;cursor:pointer;overflow-wrap:anywhere}
+[type=checkbox]{width:22px;height:22px;flex:none;margin:0;accent-color:#176650}
+:checked+span{text-decoration:line-through;color:#687b75}
+li button:hover{color:#b43428;background:#fff0eb}
+small{color:#90331d}
+</style>
+<main>
+<header><div><h1>Мои дела</h1><output id="count"></output></div>
+<svg width="86" height="82" viewBox="0 0 90 84" aria-hidden="true">
+<circle cx="45" cy="43" r="37" fill="#ffdf8d"/>
+<g transform="rotate(10 45 42)" stroke="#215449" stroke-width="3" stroke-linecap="round">
+<rect x="22" y="13" width="46" height="60" rx="7" fill="#fffdf7"/>
+<rect x="34" y="9" width="22" height="10" rx="4" fill="#92d7b4"/>
+<path d="M32 34l4 4 7-9m-11 21 4 4 7-9M49 35h9m-9 16h9" fill="none"/></g></svg></header>
+<div class="track"><div id="bar"></div></div>
+<div class="entry"><input id="task" aria-label="Новое дело" placeholder="Новое дело" required autocomplete="off"><button type="button" id="add">＋ Добавить</button></div>
+<small id="hint" role="alert"></small>
+<ul id="list"></ul>
+<small id="warning" role="status"></small>
+</main>
+<script>
+const key='myTasks.v1:'+location.pathname;
+let tasks=['Проверить макет','Позвонить подрядчику','Записаться к врачу'].map(title=>({title,done:false}));
+function warn(){document.querySelector('#warning').textContent='Браузер не разрешил сохранение. Изменения могут пропасть после закрытия страницы.'}
+try{tasks=JSON.parse(localStorage.getItem(key))??tasks}catch{warn()}
+const field=document.querySelector('#task'),list=document.querySelector('#list');
+function update(){
+ const n=tasks.filter(t=>t.done).length;
+ document.querySelector('#count').textContent='Выполнено '+n+' из '+tasks.length;
+ document.querySelector('#bar').style.width=(tasks.length?100*n/tasks.length:0)+'%';
+}
+function save(){
+ update();
+ try{localStorage.setItem(key,JSON.stringify(tasks))}catch{warn()}
+}
+function render(){
+ list.replaceChildren();
+ if(!tasks.length)list.textContent='Дел пока нет.';
+ tasks.forEach((task,i)=>{
+ const row=document.createElement('li');
+ row.innerHTML='<label><input type="checkbox"><span></span></label><button><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button>';
+ row.querySelector('span').textContent=task.title;
+ const box=row.querySelector('input'),del=row.querySelector('button');
+ box.checked=task.done;
+ box.onchange=()=>{task.done=box.checked;save()};
+ del.title='Удалить дело';
+ del.setAttribute('aria-label','Удалить дело «'+task.title+'»');
+ del.onclick=()=>{tasks.splice(i,1);render();save()};
+ list.append(row);
+ });
+}
+const hint=document.querySelector('#hint');
+field.oninput=()=>{hint.textContent=''};
+function addTask(){
+ const title=field.value.trim();
+ if(!title){
+   hint.textContent='Введите название дела.';
+   field.focus();
+   return;
+ }
+ hint.textContent='';
+ tasks.push({title,done:false});
+ field.value='';field.focus();render();save();
+}
+document.querySelector('#add').addEventListener('click',addTask);
+field.addEventListener('keydown',event=>{
+ if(event.key==='Enter' && !event.isComposing){
+   event.preventDefault();
+   if(!event.repeat) addTask();
+ }
+});
+render();update();
+</script>
+</html>
